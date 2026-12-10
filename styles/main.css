@@ -152,7 +152,8 @@ main {
 }
 
 #location-input {
-    width: 100%;
+    width: 0;
+    flex: 1;
     padding: 1rem 1.25rem;
     border: 2px solid var(--gray-light);
     border-radius: 12px;
@@ -175,7 +176,7 @@ main {
 }
 
 .search-btn {
-    width: 100%;
+    width: auto;
     padding: 1rem 1.5rem;
     background: var(--gradient-secondary);
     color: var(--white);
@@ -187,7 +188,8 @@ main {
     transition: var(--transition);
     box-shadow: var(--shadow-md);
     flex-shrink: 0; /* El botón no se encogerá */
-    min-width: 120px; /* Asegurar un tamaño mínimo para el botón */
+    min-width: 0;
+    white-space: nowrap;
 }
 
 .search-btn:hover, .search-btn:focus {
@@ -889,5 +891,32 @@ footer p {
 
     .loading-message {
         color: var(--gray-dark);
+    }
+}
+
+/* Ocultar el autocompletado cuando está vacío */
+.autocomplete-results:empty {
+    display: none;
+}
+
+/* Ajustes para pantallas móviles pequeñas */
+@media (max-width: 479px) {
+    .search-box {
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    #location-input {
+        width: 100%;
+        flex: none;
+    }
+
+    .search-btn {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .autocomplete-results {
+        top: 3.5rem;
     }
 }
