@@ -532,14 +532,6 @@ function showPlaceholder(title, subtitle = '') {
         <div class="no-results">
             <h3>${escapeHTML(title)}</h3>
             ${subtitle ? `<p>${escapeHTML(subtitle)}</p>` : ''}
-            <div class="placeholder-actions">
-                <button onclick="document.getElementById('geolocate-btn').click()" class="placeholder-btn" aria-label="Usar mi ubicación actual para encontrar gasolineras">
-                    📍 Usar mi ubicación
-                </button>
-                <button onclick="document.getElementById('location-input').focus()" class="placeholder-btn" aria-label="Buscar gasolineras introduciendo una dirección manualmente">
-                    🔍 Buscar manualmente
-                </button>
-            </div>
         </div>
     `;
 }

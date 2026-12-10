@@ -148,7 +148,6 @@ main {
     position: relative;
     margin-bottom: 1.5rem;
     display: flex; /* Añadido para alinear input y botón */
-    flex-wrap: wrap; /* Permitir que el botón salte de línea en móviles pequeños */
     gap: 0.75rem; /* Espacio entre input y botón */
 }
 
@@ -162,6 +161,7 @@ main {
     transition: var(--transition);
     outline: none;
     flex-grow: 1; /* El input tomará todo el espacio disponible */
+    min-width: 0;
     margin-bottom: 0; /* Eliminar margen inferior si se usa flexbox */
 }
 
@@ -305,6 +305,7 @@ main {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    align-items: center;
 }
 
 /* Tarjetas de gasolineras rediseñadas */
@@ -696,6 +697,18 @@ footer p {
     .search-box {
         flex-wrap: nowrap; /* En pantallas más grandes, no saltar de línea */
     }
+
+    #location-input {
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    .search-btn {
+        min-width: 0;
+        padding: 1rem 0.875rem;
+        font-size: 0.875rem;
+    }
     
     #location-input {
         flex: 1;
@@ -799,6 +812,7 @@ footer p {
         grid-template-columns: repeat(2, 1fr);
         max-width: 1000px;
         margin: 0 auto;
+        align-items: start;
     }
 }
 
