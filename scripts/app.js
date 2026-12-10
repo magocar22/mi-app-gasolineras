@@ -51,6 +51,7 @@ let appState = {
     loadingStations: false,
     filteredStations: [],
     userLocation: null,
+    locationName: null,
     filters: {
         fuelType: 'diesel', // CAMBIO: Diesel por defecto
         sortBy: 'price',    // CAMBIO: Precio por defecto
@@ -80,6 +81,7 @@ async function initApp() {
             const { userLocation, filters, locationName } = JSON.parse(savedSearch);
             
             appState.userLocation = userLocation;
+            appState.locationName = locationName;
             
             // Establecer los valores de los filtros a los guardados si existen, sino se mantienen los por defecto de appState
             // Esto asegura que si el usuario cambió los filtros y refrescó, se mantengan (pero los predeterminados si no hay nada guardado)
@@ -250,6 +252,7 @@ async function handleManualSearch() {
 // Añadir un parámetro para el mensaje de feedback
 function searchByCoordinates(coords, locationName, feedbackMessage = '') {
     appState.userLocation = coords; 
+    appState.locationName = locationName;
     elements.searchFeedback.textContent = feedbackMessage || `Mostrando resultados cerca de "${locationName}"...`; // Usar el mensaje proporcionado o el genérico
     elements.searchFeedback.style.display = 'block';
     filterAndSortStations(); 
@@ -319,8 +322,16 @@ function renderResults() {
         retryButton.addEventListener('click', async () => {
             retryButton.disabled = true;
             await loadStations();
-            filterAndSortStations();
-            renderResults();
+            if (appState.stations) {
+                if (appState.userLocation) {
+                    elements.searchFeedback.textContent = `Mostrando resultados cerca de "${appState.locationName || 'tu ubicación'}"...`;
+                    elements.searchFeedback.style.display = 'block';
+                }
+                filterAndSortStations();
+                renderResults();
+            } else {
+                retryButton.disabled = false;
+            }
         });
         return;
     }
