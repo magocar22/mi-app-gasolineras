@@ -33,7 +33,7 @@ async function geocodeLocation(address) {
 // --- Referencias a elementos DOM ---
 const elements = {
     geolocateBtn: document.getElementById('geolocate-btn'),
-    searchBtn: document.getElementById('search-btn'),
+    locationSearch: document.getElementById('location-search'),
     locationInput: document.getElementById('location-input'),
     resultsContainer: document.getElementById('results-container'),
     fuelTypeSelect: document.getElementById('fuel-type'),
@@ -151,18 +151,27 @@ function setupAutocomplete() {
             }
 
             suggestions.forEach(suggestionText => {
-                const item = document.createElement('div');
+                const item = document.createElement('button');
+                item.type = 'button';
                 item.className = 'autocomplete-item';
                 item.textContent = suggestionText;
 
                 item.addEventListener('click', () => {
                     elements.locationInput.value = suggestionText; // Rellenar la entrada con la sugerencia
+                    elements.locationInput.focus();
                     elements.autocompleteResults.innerHTML = ''; // Ocultar resultados de autocompletado
                     handleManualSearch(); // Realizar la búsqueda manual con la sugerencia seleccionada
                 });
                 elements.autocompleteResults.appendChild(item);
             });
         }, 300); // Pequeño retraso para evitar llamadas excesivas
+    });
+
+    elements.locationSearch.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && elements.autocompleteResults.childElementCount) {
+            elements.locationInput.focus();
+            elements.autocompleteResults.replaceChildren();
+        }
     });
 
     // Cerrar autocompletado al hacer clic fuera del campo de entrada
@@ -176,7 +185,10 @@ function setupAutocomplete() {
 // Registrar todos los escuchadores de eventos para los botones y filtros
 function registerEventListeners() {
     elements.geolocateBtn.addEventListener('click', handleGeolocation); // Botón de geolocalización
-    elements.searchBtn.addEventListener('click', handleManualSearch); // Botón de búsqueda manual
+    elements.locationSearch.addEventListener('submit', event => {
+        event.preventDefault();
+        handleManualSearch();
+    });
     
     const filterHandler = () => {
         appState.filters.fuelType = elements.fuelTypeSelect.value;
@@ -346,7 +358,7 @@ function renderResults() {
         const fuelName = appState.filters.fuelType === 'diesel' ? 'diésel' : 'gasolina 95';
         showPlaceholder(
             '⛽ No hay gasolineras disponibles', 
-            `No se encontraron gasolineras con ${fuelName} en un radio de ${appState.filters.radius}km. Intenta **ampliar el radio de búsqueda** o probar con otra ubicación.`
+            `No se encontraron gasolineras con ${fuelName} en un radio de ${appState.filters.radius} km. Amplía el radio de búsqueda o prueba con otra ubicación.`
         );
         return;
     }
@@ -511,6 +523,7 @@ function showLoading(show, message = 'Cargando...') {
             loadingMessageElement = document.createElement('div');
             loadingMessageElement.id = 'loading-message';
             loadingMessageElement.className = 'loading-message'; // Clase para estilos CSS
+            loadingMessageElement.setAttribute('role', 'status');
             // Insertar después del spinner para que CSS lo posicione correctamente
             elements.loadingIndicator.parentNode.insertBefore(loadingMessageElement, elements.loadingIndicator.nextSibling); 
         }

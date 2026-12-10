@@ -15,19 +15,21 @@
     <main>
         <section class="search-container">
             <div class="location-options">
-                <button id="geolocate-btn" class="location-btn location-btn--primary" aria-label="Usar mi ubicación actual para buscar gasolineras">
-                    <span class="btn-icon">📍</span>
+                <button type="button" id="geolocate-btn" class="location-btn" aria-label="Usar mi ubicación actual para buscar gasolineras">
+                    <span aria-hidden="true">📍</span>
                     <span>Mi ubicación</span>
                 </button>
             </div>
             
-            <div class="search-box">
-                <input type="text" id="location-input" placeholder="Ciudad, dirección o código postal" autocomplete="off" aria-label="Introduce una ciudad, dirección o código postal para buscar">
-                <div id="autocomplete-results" class="autocomplete-results"></div>
-                <button id="search-btn" class="search-btn" aria-label="Buscar gasolineras por la ubicación introducida">
+            <form id="location-search" class="search-box" role="search" aria-label="Buscar por ubicación">
+                <div class="location-field">
+                    <input type="text" id="location-input" placeholder="Ciudad, dirección o código postal" autocomplete="off" aria-label="Ciudad, dirección o código postal" aria-controls="autocomplete-results">
+                    <div id="autocomplete-results" class="autocomplete-results"></div>
+                </div>
+                <button type="submit" class="search-btn">
                     <span>🔍 Buscar</span>
                 </button>
-            </div>
+            </form>
             
             <div class="filters">
                 <div class="filter-group">
@@ -57,10 +59,10 @@
                 </div>
             </div>
             
-            <div id="search-feedback" class="search-feedback" style="display: none;"></div>
+            <div id="search-feedback" class="search-feedback" role="status" style="display: none;"></div>
         </section>
         
-        <div id="loading-indicator" class="loading-spinner" style="display: none;"></div>
+        <div id="loading-indicator" class="loading-spinner" aria-hidden="true" style="display: none;"></div>
         
         <section class="results-container" id="results-container">
         </section>
