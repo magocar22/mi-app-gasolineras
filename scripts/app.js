@@ -337,8 +337,7 @@ function renderResults() {
     }
 
     if (!appState.userLocation) {
-        // Mostrar un mensaje de bienvenida/placeholder si no hay ubicación de usuario
-        showPlaceholder('🗺️ Encuentra gasolineras cercanas', 'Usa tu ubicación o busca una ciudad para comenzar.');
+        // Mantener vacío el contenedor hasta realizar una búsqueda.
         return;
     }
     
