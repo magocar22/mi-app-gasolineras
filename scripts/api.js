@@ -1,22 +1,22 @@
-// scripts/api.js - Versión corregida
+const API_BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+
+async function fetchJSON(path) {
+    const response = await fetch(`${API_BASE}/${path}`, {
+        signal: AbortSignal.timeout(20000)
+    });
+    if (!response.ok) throw new Error(`Error en la API (${path}): HTTP ${response.status}`);
+    return response.json();
+}
+
 export async function fetchFuelStations() {
-    const API_URL = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
-    
-    try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error('Error en la API: ' + response.status);
-        
-        const data = await response.json();
-        
-        return transformAPIData(data);
-    } catch (error) {
-        console.error('Error fetching fuel data:', error);
-        throw new Error('No se pudieron obtener los datos de las gasolineras. Por favor, inténtalo de nuevo más tarde.');
-    }
+    const data = await fetchJSON('EstacionesTerrestres/');
+    const stations = transformAPIData(data);
+    if (!stations.length) throw new Error('La API no devolvió gasolineras válidas');
+    return { stations, updatedAt: data.Fecha };
 }
 
 function transformAPIData(apiData) {
-    if (!apiData.ListaEESSPrecio) {
+    if (!Array.isArray(apiData?.ListaEESSPrecio)) {
         throw new Error('No se encontraron datos de gasolineras en la respuesta');
     }
     
@@ -48,7 +48,7 @@ function transformAPIData(apiData) {
                         diesel: parsePrice(station['Precio Gasoleo A']),
                         diesel_premium: parsePrice(station['Precio Gasoleo Premium'])
                     },
-                    lastUpdated: station['Fecha'] || new Date().toISOString().split('T')[0]
+                    lastUpdated: station['Fecha'] || apiData.Fecha
                 };
             } catch (error) {
                 console.warn('Error procesando gasolinera:', station, error);
@@ -97,7 +97,7 @@ function getCoordinates(station) {
         const value = station[field];
         if (value !== undefined && value !== null && value !== '') {
             const parsed = parseFloat(String(value).replace(',', '.'));
-            if (!isNaN(parsed) && parsed >= 35 && parsed <= 45) {
+            if (parsed >= 27 && parsed <= 45) {
                 lat = parsed;
                 break;
             }
@@ -108,14 +108,14 @@ function getCoordinates(station) {
         const value = station[field];
         if (value !== undefined && value !== null && value !== '') {
             const parsed = parseFloat(String(value).replace(',', '.'));
-            if (!isNaN(parsed) && parsed >= -10 && parsed <= 5) {
+            if (parsed >= -19 && parsed <= 5) {
                 lng = parsed;
                 break;
             }
         }
     }
     
-    return (lat && lng) ? { lat, lng } : null;
+    return lat !== null && lng !== null ? { lat, lng } : null;
 }
 
 function formatAddress(station) {
@@ -171,8 +171,7 @@ function parsePrice(priceString) {
 
 export async function getMunicipalities() {
     try {
-        const response = await fetch('https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/Listados/Municipios/');
-        const data = await response.json();
+        const data = await fetchJSON('Listados/Municipios/');
         return data
             .map(m => m['Municipio'])
             .filter(Boolean)

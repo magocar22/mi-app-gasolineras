@@ -47,10 +47,10 @@ const elements = {
 
 // --- Estado de la aplicación (MODIFICADO: diesel por defecto, ordenar por precio) ---
 let appState = {
-    stations: [],
+    stations: null,
+    loadingStations: false,
     filteredStations: [],
     userLocation: null,
-    lastUpdated: new Date(),
     filters: {
         fuelType: 'diesel', // CAMBIO: Diesel por defecto
         sortBy: 'price',    // CAMBIO: Precio por defecto
@@ -62,10 +62,7 @@ let appState = {
 document.addEventListener('DOMContentLoaded', initApp);
 
 async function initApp() {
-    // Actualizar la fecha de última actualización en el footer
-    elements.updateDate.textContent = new Date().toLocaleDateString('es-ES', {
-        day: 'numeric', month: 'long', year: 'numeric'
-    });
+    elements.updateDate.textContent = 'No disponible';
     
     // CAMBIO: Establecer valores por defecto en la interfaz al cargar
     elements.fuelTypeSelect.value = 'diesel';
@@ -110,16 +107,18 @@ async function initApp() {
 }
 
 // Carga inicial de las estaciones de combustible desde la API
-async function loadStations(loadingMessage = "Cargando gasolineras...") { // Acepta un mensaje
-    showLoading(true, loadingMessage); // Pasa el mensaje al indicador de carga
+async function loadStations(loadingMessage = 'Cargando gasolineras...') {
+    appState.loadingStations = true;
+    showLoading(true, loadingMessage);
     try {
-        appState.stations = await fetchFuelStations(); // Obtener datos de las gasolineras
-        appState.lastUpdated = new Date(); // Guardar la fecha de la última actualización de los datos
+        const { stations, updatedAt } = await fetchFuelStations();
+        appState.stations = stations;
+        elements.updateDate.textContent = updatedAt || 'No disponible';
     } catch (error) {
         console.error('Error loading stations:', error);
-        showError('Error al cargar datos de gasolineras. Por favor, inténtalo de nuevo más tarde.');
     } finally {
-        showLoading(false); // Ocultar indicador de carga
+        appState.loadingStations = false;
+        showLoading(false);
     }
 }
 
@@ -270,7 +269,7 @@ function searchByCoordinates(coords, locationName, feedbackMessage = '') {
 
 // Filtrar y ordenar las estaciones según los filtros actuales
 function filterAndSortStations() {
-    if (!appState.userLocation) return; // Si no hay ubicación de usuario, no hacer nada
+    if (!appState.userLocation || !appState.stations) return;
     
     const { fuelType, sortBy, radius } = appState.filters;
 
@@ -304,7 +303,27 @@ function filterAndSortStations() {
 
 // Renderiza los resultados de las gasolineras en la interfaz
 function renderResults() {
+    if (appState.loadingStations) return;
     elements.resultsContainer.innerHTML = ''; // Limpiar resultados anteriores
+
+    if (!appState.stations) {
+        elements.searchFeedback.style.display = 'none';
+        elements.resultsContainer.innerHTML = `
+            <div class="error" role="alert">
+                <h3>No se pudieron cargar los precios</h3>
+                <p>Vuelve a consultar el servicio del Ministerio.</p>
+                <button type="button" class="placeholder-btn">Reintentar</button>
+            </div>
+        `;
+        const retryButton = elements.resultsContainer.querySelector('button');
+        retryButton.addEventListener('click', async () => {
+            retryButton.disabled = true;
+            await loadStations();
+            filterAndSortStations();
+            renderResults();
+        });
+        return;
+    }
 
     if (!appState.userLocation) {
         // Mostrar un mensaje de bienvenida/placeholder si no hay ubicación de usuario
@@ -362,7 +381,7 @@ function renderResults() {
                 <div class="station-footer">
                     <div class="station-info">
                         <span class="distance">📍 ${station.distance.toFixed(1)} km</span>
-                        <span class="update">⏰ ${formatDate(station.lastUpdated)}</span>
+                        <span class="update">⏰ ${escapeHTML(formatDate(station.lastUpdated))}</span>
                     </div>
                     <a href="https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}" target="_blank" class="map-btn" aria-label="Navegar a ${escapeHTML(station.name)} en Google Maps">
                         <span>🗺️ Navegar</span>
@@ -434,11 +453,11 @@ function escapeHTML(str) {
 function formatDate(dateString) {
     if (!dateString) return 'N/D';
     try {
-        // La API devuelve 'DD-MM-YYYY HH:MM:SS', necesitamos reordenarla para el constructor de Date
-        const [datePart, timePart] = dateString.split(' ');
-        const [day, month, year] = datePart.split('-');
-        // Crear una fecha en formato YYYY-MM-DDTHH:MM:SS para que Date.parse funcione bien
-        const isoDateString = `${year}-${month}-${day}T${timePart}`;
+        const match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4}) (\d{1,2}):(\d{2}):(\d{2})$/.exec(dateString);
+        if (!match) return String(dateString);
+        const [, day, month, year, hour, minute, second] = match;
+        const pad = value => value.padStart(2, '0');
+        const isoDateString = `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${minute}:${second}`;
         const date = new Date(isoDateString);
 
         if (isNaN(date.getTime())) { // Comprobar si la fecha es inválida
@@ -467,6 +486,10 @@ function formatDate(dateString) {
     }
 }
 
+function showError(message) {
+    elements.searchFeedback.textContent = message;
+    elements.searchFeedback.style.display = 'block';
+}
 
 // Muestra u oculta el indicador de carga con un mensaje opcional
 function showLoading(show, message = 'Cargando...') {
